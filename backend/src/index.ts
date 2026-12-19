@@ -1,66 +1,74 @@
+import "dotenv/config";
+
 import express from "express";
-import type { Application, Request, Response } from "express";
-import dotenv from "dotenv";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import http from "http";
+import mongoose from "mongoose";
 import connectDB from "./config/db";
-import { initSocket } from "./realtime/socket";
 
-// Route imports
 import authRoutes from "./routes/auth.routes";
 import eventRoutes from "./routes/event.routes";
 import bookingRoutes from "./routes/booking.routes";
 
-// Load env variables
-dotenv.config();
+const app = express();
 
-const app: Application = express();
+const allowedOrigins = (process.env.CLIENT_ORIGIN ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
-// Connect DB
-connectDB();
+// Apply CORS before database middleware so even controlled 503 responses
+// include the correct Access-Control-Allow-Origin and credentials headers.
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
 
-// Middlewares
+      callback(null, false);
+    },
+    credentials: true,
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "Stripe-Signature"],
+  })
+);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-app.use(
-  cors({
-    origin: process.env.CLIENT_ORIGIN,
-    credentials: true,
-  })
-);
+// Keep a database-independent endpoint for Vercel uptime checks.
+app.get("/health", (_req, res) => {
+  res.status(200).json({
+    status: "ok",
+    database:
+      mongoose.connection.readyState === 1 ? "connected" : "not-connected",
+  });
+});
 
-// Routes
+// Connect lazily per warm serverless instance. A transient Atlas error must
+// not terminate the process before Express can return a CORS-enabled response.
+app.use(async (_req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error(
+      "MongoDB connection failed:",
+      error instanceof Error ? error.message : "Unknown database error"
+    );
+
+    res.status(503).json({
+      success: false,
+      message: "Database is temporarily unavailable",
+    });
+  }
+});
+
 app.use("/api/auth", authRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/bookings", bookingRoutes);
 
-// HTTP + Socket.io server
-const httpServer = http.createServer(app);
-
-// Initialize socket
-const { emitBookingUpdate } = initSocket(httpServer);
-
-declare global {
-  // define your property here
-  var emitBookingUpdate: (payload: {
-    userId: string;
-    bookingId: string;
-    status: "pending" | "confirmed" | "cancelled";
-    eventId: string;
-    action: "created" | "updated";
-  }) => void;
-}
-
-global.emitBookingUpdate = emitBookingUpdate;
-
-// Start Server
-// const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
-// httpServer.listen(PORT, () => {
-//   console.log(`✅ Server running on http://localhost:${PORT}`);
-// });
-
-// Export HTTP server for Vercel
-export default httpServer;
+export default app;
