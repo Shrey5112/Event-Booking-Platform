@@ -1,4 +1,19 @@
+
 {
+  "name": "event-booking-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Event Booking Platform Backend API",
+  "main": "dist/server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "nodemon --watch src --ext ts --exec ts-node src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js"
+  },
   "dependencies": {
     "bcryptjs": "^3.0.2",
     "cloudinary": "^2.7.0",
@@ -11,11 +26,9 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.18.0",
     "multer": "^2.0.2",
-    "nodemon": "^3.1.10",
     "socket.io": "^4.8.1",
     "socket.io-client": "^4.8.1",
-    "stripe": "^18.5.0",
-    "test": "^3.3.0"
+    "stripe": "^18.5.0"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.9",
@@ -24,25 +37,14 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.0.0",
     "@types/node": "^24.5.1",
-    "@types/socket.io": "^3.0.1",
-    "@types/stripe": "^8.0.416",
     "@typescript-eslint/eslint-plugin": "^8.42.0",
     "@typescript-eslint/parser": "^8.42.0",
     "eslint": "^9.34.0",
     "eslint-plugin-import": "^2.32.0",
+    "nodemon": "^3.1.10",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.2"
   },
-  "name": "backend",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "commonjs",
-  "scripts": {
-    "test": "nodemon --exec ts-node src/server.ts",
-    "build": "tsc",
-    "start": "node dist/server.js"
-},
   "author": "",
-  "license": "ISC",
-  "description": ""
+  "license": "ISC"
 }
