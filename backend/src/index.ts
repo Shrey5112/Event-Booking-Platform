@@ -57,7 +57,10 @@ declare global {
 global.emitBookingUpdate = emitBookingUpdate;
 
 // Start Server
-const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
-httpServer.listen(PORT, () => {
-  console.log(`✅ Server running on http://localhost:${PORT}`);
-});
+// const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
+// httpServer.listen(PORT, () => {
+//   console.log(`✅ Server running on http://localhost:${PORT}`);
+// });
+
+// Export HTTP server for Vercel
+export default httpServer;
