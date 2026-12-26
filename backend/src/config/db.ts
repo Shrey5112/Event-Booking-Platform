@@ -1,15 +1,33 @@
 import mongoose from "mongoose";
 
+let connectionPromise: Promise<void> | null = null;
+
 const connectDB = async (): Promise<void> => {
-  try {
-    await mongoose.connect(process.env.MONGO_URL as string, {
-      dbName: "event", // ✅ specify DB name instead of appending
-    });
-    console.log("✅ Successfully connected to MongoDB");
-  } catch (error: any) {
-    console.error("❌ MongoDB connection error:", error.message);
-    process.exit(1); // exit process if connection fails
+  if (mongoose.connection.readyState === 1) {
+    return;
   }
+
+  const mongoUrl = process.env.MONGO_URL?.trim();
+  if (!mongoUrl) {
+    throw new Error("MONGO_URL is not configured");
+  }
+
+  if (!connectionPromise) {
+    connectionPromise = mongoose
+      .connect(mongoUrl, {
+        dbName: "event",
+        serverSelectionTimeoutMS: 5000,
+      })
+      .then(() => {
+        console.log("Successfully connected to MongoDB");
+      })
+      .catch((error: unknown) => {
+        connectionPromise = null;
+        throw error;
+      });
+  }
+
+  await connectionPromise;
 };
 
 export default connectDB;

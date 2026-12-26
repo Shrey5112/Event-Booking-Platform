@@ -4,15 +4,32 @@ import type { IBooking } from "../models/booking.model";
 import Event from "../models/event.model";
 import Stripe from "stripe";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
-  apiVersion: '2025-08-27.basil',
-});
-const YOUR_DOMAIN = process.env.CLIENT_ORIGIN; // frontend URL
+const YOUR_DOMAIN = process.env.CLIENT_ORIGIN;
+
+const getStripeClient = (): Stripe | null => {
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  if (!secretKey) return null;
+
+  return new Stripe(secretKey, {
+    apiVersion: "2025-08-27.basil",
+  });
+};
 
 
 // ✅ Create Checkout Session
 export const createCheckoutSession = async (req: Request, res: Response): Promise<void> => {
   try {
+    const stripe = getStripeClient();
+    if (!stripe) {
+      res.status(503).json({ message: "Stripe payments are not configured" });
+      return;
+    }
+
+    if (!YOUR_DOMAIN) {
+      res.status(503).json({ message: "CLIENT_ORIGIN is not configured" });
+      return;
+    }
+
     const { eventId, tickets, email } = req.body;
     const userId = (req as any).user.id;
 
